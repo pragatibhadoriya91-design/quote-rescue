@@ -1151,6 +1151,15 @@ wheels = [
 ]
 
 [[package]]
+name = "imap-tools"
+version = "1.17.2"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/94/11/ba2c99b083f5ff394ec7b59f7f5a9cf59c6e2d96b733c1e18ff65aded50b/imap_tools-1.17.2.tar.gz", hash = "sha256:579d7d69a7ce0a857da5d37e9836bffb403a86b919d94afce6f6ff4ef42d10a4", size = 51168, upload-time = "2026-12-09T07:43:11.295Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/61/48/5f7a46c9836f03c27e70cda23e125bc48c386f2bb671551cf429cdcb9ff7/imap_tools-1.17.2-py3-none-any.whl", hash = "sha256:5f9e84cec5e6d12facd04402c4d21890125bc3fb44610c8a968a3b8f028cf3e7", size = 37057, upload-time = "2026-12-09T07:43:10.371Z" },
+]
+
+[[package]]
 name = "importlib-resources"
 version = "7.1.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1799,6 +1808,7 @@ dependencies = [
     { name = "chromadb" },
     { name = "fpdf2" },
     { name = "google-genai" },
+    { name = "imap-tools" },
     { name = "openai-agents" },
     { name = "openpyxl" },
     { name = "pandas" },
@@ -1816,6 +1826,7 @@ requires-dist = [
     { name = "chromadb", specifier = ">=1.5.9" },
     { name = "fpdf2", specifier = ">=2.9.0" },
     { name = "google-genai", specifier = ">=3.9.0" },
+    { name = "imap-tools", specifier = ">=1.17.2" },
     { name = "openai-agents", specifier = ">=0.27.0" },
     { name = "openpyxl", specifier = ">=3.1.5" },
     { name = "pandas", specifier = ">=3.1.2" },
