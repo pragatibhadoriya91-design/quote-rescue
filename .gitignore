@@ -1,0 +1,6 @@
+.env
+quote_rescue.db
+local_policy_rag/
+.venv/
+__pycache__/
+*.pyc
