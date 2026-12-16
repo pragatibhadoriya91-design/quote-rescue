@@ -1,12 +1,16 @@
 from datetime import date, datetime
 from typing import Optional, List
 import json
+from pathlib import Path
 
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker, Session
 from my_project.db.models import Base, init_db, Product, Quote, ReviewLog
 
-engine = create_engine("sqlite:///my_project/database/quote_rescue.db", echo=True)
+# Ensure database directory exists before creating engine
+Path("my_project/database").mkdir(parents=True, exist_ok=True)
+
+engine = create_engine("sqlite:///my_project/database/quote_rescue.db", echo=False)
 init_db(engine)
 
 session_local = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
@@ -37,24 +41,29 @@ def upsert_product(
     product = session.query(Product).filter_by(item_code=item_code).first()
     
     if product:
-        # Update existing product
+        # Update existing product - capture old values BEFORE updating
+        old_selling_price_minor = product.selling_price_minor
+        old_base_cost_minor = product.base_cost_minor
+        
         product.name = name
+        product.base_cost_minor = base_cost_minor
         product.selling_price_minor = selling_price_minor
         product.currency = currency
         product.default_validity_days = default_validity_days
         product.is_active = True
         
-        old_selling_price = product.selling_price_minor
-        if old_selling_price != selling_price_minor:
+        # Log price changes if they occurred
+        if old_selling_price_minor != selling_price_minor:
             log_review_action(
                 session, "product", item_code, "price_updated",
-                str(old_selling_price), str(selling_price_minor)
+                str(old_selling_price_minor), str(selling_price_minor)
             )
     else:
         # Insert new product
         product = Product(
             item_code=item_code,
             name=name,
+            base_cost_minor=base_cost_minor,
             selling_price_minor=selling_price_minor,
             currency=currency,
             default_validity_days=default_validity_days,
@@ -104,12 +113,18 @@ def upsert_quote_from_extraction(
     existing = session.query(Quote).filter_by(thread_id=quote_data["thread_id"]).first()
     
     if not existing:
-        # Insert new quote
+        # Insert new quote - verify item_code exists in products (set to None if not found)
+        item_code = quote_data.get("item_code")
+        valid_item_code = item_code if session.query(Product).filter_by(item_code=item_code).first() else None
+        
         existing = Quote(
             thread_id=quote_data["thread_id"],
             client_name=quote_data.get("client_name"),
             client_email=quote_data.get("client_email"),
-            item_code=quote_data.get("item_code"),
+            item_code=valid_item_code,  # Set to None if product doesn't exist (prevents FK errors)
+            gmail_uid=quote_data.get("gmail_uid"),
+            message_id=quote_data.get("message_id"),
+            subject=quote_data.get("subject"),
             locked_price_minor=quote_data.get("locked_price_minor", 0),
             currency=quote_data.get("currency", "INR"),
             issue_date=date.fromisoformat(quote_data["issue_date"]) if quote_data.get("issue_date") else None,
@@ -130,6 +145,7 @@ def upsert_quote_from_extraction(
         existing.draft_followup = quote_data.get("draft_followup", "")
         existing.policy_warning = quote_data.get("policy_warning")
     
+    session.add(existing)  # Ensure new quotes are added to session
     session.flush()
     return existing
 

@@ -18,7 +18,8 @@ class Product(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     item_code: Mapped[str] = mapped_column(String(50), unique=True, index=True, nullable=False)
     name: Mapped[str] = mapped_column(String(200), nullable=False)
-    selling_price: Mapped[int] = mapped_column(Integer, default=0)  # Stored in paise/cents
+    base_cost_minor: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)  # Base cost in minor units (paise/cents)
+    selling_price_minor: Mapped[int] = mapped_column(Integer, default=0)  # Stored in paise/cents
     currency: Mapped[str] = mapped_column(String(10), default='INR')
     default_validity_days: Mapped[int] = mapped_column(Integer, default=30)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
@@ -26,13 +27,15 @@ class Product(Base):
     
     # Relationships
     quotes: Mapped[List["Quote"]] = relationship("Quote", back_populates="product", cascade="all, delete-orphan")
+    review_logs: Mapped[List["ReviewLog"]] = relationship("ReviewLog", foreign_keys="ReviewLog.product_id", back_populates="product")
     
     def to_dict(self):
         return {
             'id': self.id,
             'item_code': self.item_code,
             'name': self.name,
-            'selling_price_minor': self.selling_price if self.selling_price is not None else 0,
+            'base_cost_minor': self.base_cost_minor,
+            'selling_price_minor': self.selling_price_minor if self.selling_price_minor is not None else 0,
             'currency': self.currency if self.currency else 'INR',
             'default_validity_days': self.default_validity_days if self.default_validity_days is not None else 30,
             'is_active': self.is_active if self.is_active is not None else True,
@@ -50,6 +53,9 @@ class Quote(Base):
     client_name: Mapped[Optional[str]] = mapped_column(String(200))
     client_email: Mapped[Optional[str]] = mapped_column(String(255))
     item_code: Mapped[Optional[str]] = mapped_column(String(50), ForeignKey('products.item_code'), nullable=True)
+    gmail_uid: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)  # IMAP UID as string
+    message_id: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)  # Gmail Message-ID
+    subject: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)  # Email subject line
     locked_price_minor: Mapped[int] = mapped_column(Integer, default=0)  # Snapshot at issue time (paise/cents)
     currency: Mapped[str] = mapped_column(String(10), default='INR')
     issue_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
@@ -64,7 +70,7 @@ class Quote(Base):
     
     # Relationships
     product: Mapped["Product"] = relationship("Product", back_populates="quotes")
-    review_logs: Mapped[List["ReviewLog"]] = relationship("ReviewLog", foreign_keys="ReviewLog.quote_id", cascade="all, delete-orphan")
+    review_logs: Mapped[List["ReviewLog"]] = relationship("ReviewLog", foreign_keys="ReviewLog.quote_id", back_populates="quote", cascade="all, delete-orphan")
     
     def to_dict(self):
         return {
@@ -73,6 +79,9 @@ class Quote(Base):
             'client_name': self.client_name,
             'client_email': self.client_email,
             'item_code': self.item_code,
+            'gmail_uid': self.gmail_uid,
+            'message_id': self.message_id,
+            'subject': self.subject,
             'locked_price_minor': self.locked_price_minor,
             'currency': self.currency,
             'issue_date': self.issue_date.isoformat() if self.issue_date else None,
@@ -103,7 +112,7 @@ class ReviewLog(Base):
     # Relationships
     quote_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey('quotes.id'), nullable=True)
     product_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey('products.id'), nullable=True)
-    
+
     quote: Mapped["Quote"] = relationship("Quote", foreign_keys=[quote_id], back_populates="review_logs")
     product: Mapped["Product"] = relationship("Product", foreign_keys=[product_id], back_populates="review_logs")
     
