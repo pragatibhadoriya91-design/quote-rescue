@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quote Rescue ("The Closer")</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased" x-data="{ sidebarOpen: true, logSearch: '' }">
+
+<div class="min-h-screen flex">
+
+  <!-- COLLAPSIBLE CHATGPT-STYLE LEFT HISTORY SIDEBAR -->
+  <aside x-show="sidebarOpen" x-transition class="w-72 bg-slate-950 text-slate-200 flex flex-col border-r border-slate-800 shrink-0">
+    <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>
+        <span class="font-semibold text-sm tracking-tight text-white">Quote Rescue</span>
+      </div>
+      <a href="/?tab=intake" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1 rounded-md font-medium transition">+ New Sync</a>
+    </div>
+
+    <div class="px-3 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+      Intake & Activity History
+    </div>
+
+    <div class="flex-1 overflow-y-auto px-2 space-y-1">
+      {% if sessions %}
+        {% for s in sessions %}
+        <a href="/?tab={{ tab }}&session_id={{ s.id }}"
+           class="block px-3 py-2.5 rounded-lg text-xs transition {{ 'bg-slate-800 text-white border border-slate-700' if selected_session and selected_session.id == s.id else 'hover:bg-slate-900 text-slate-300' }}">
+          <div class="font-medium truncate">{{ s.title }}</div>
+          <div class="text-[11px] text-slate-400 mt-0.5 flex items-center justify-between">
+            <span>{{ s.approved_for_ai }} analyzed · {{ s.excluded_at_gate1 }} filtered</span>
+            <span>{{ s.created_at.strftime('%H:%M') }}</span>
+          </div>
+        </a>
+        {% endfor %}
+      {% else %}
+        <div class="px-3 py-6 text-xs text-slate-500 text-center">
+          No sync batches yet. Load the 12-case demo or sync Gmail to record history.
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- ACTIVE SAFETY GUARDRAILS STATUS -->
+    <div class="p-3.5 border-t border-slate-800 bg-slate-900/60 space-y-1.5 text-[11px]">
+      <div class="font-semibold text-slate-400 uppercase tracking-wider mb-1">Active Guardrails</div>
+      <div class="flex items-center gap-1.5 text-emerald-400"><span>✓</span> Integer-Money Lock (Zero Floats)</div>
+      <div class="flex items-center gap-1.5 text-emerald-400"><span>✓</span> Human Gate #1 (Label Filter)</div>
+      <div class="flex items-center gap-1.5 text-emerald-400"><span>✓</span> Prompt-Injection Input Shield</div>
+      <div class="flex items-center gap-1.5 text-emerald-400"><span>✓</span> Output Price & % Lock</div>
+      <div class="flex items-center gap-1.5 text-emerald-400"><span>✓</span> Human Gate #2 (Manual Lock)</div>
+    </div>
+  </aside>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="flex-1 flex flex-col min-w-0">
+
+    <!-- TOP BAR -->
+    <header class="bg-white border-b border-slate-200 px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <button @click="sidebarOpen = !sidebarOpen" title="Toggle History Sidebar"
+                class="p-2 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 text-xs font-medium">
+          ☰ History
+        </button>
+        <div>
+          <h1 class="text-base font-bold text-slate-900 leading-tight">Quote Rescue ("The Closer")</h1>
+          <p class="text-xs text-slate-500">Zero-Math AI · SQLite Price Snapshots · Local ChromaDB RAG</p>
+        </div>
+      </div>
+
+      <!-- NAVIGATION TABS -->
+      <nav class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-semibold">
+        <a href="/?tab=intake"
+           class="px-3.5 py-1.5 rounded-lg transition {{ 'bg-white text-slate-900 shadow-sm' if tab == 'intake' else 'text-slate-600 hover:text-slate-900' }}">
+          1. Intake & Gate #1
+        </a>
+        <a href="/?tab=queue"
+           class="px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5 {{ 'bg-white text-slate-900 shadow-sm' if tab == 'queue' else 'text-slate-600 hover:text-slate-900' }}">
+          <span>2. Business Ground</span>
+          <span class="px-1.5 py-0.5 rounded-full text-[10px] bg-blue-100 text-blue-700">{{ pending_count }}</span>
+        </a>
+        <a href="/?tab=vault"
+           class="px-3.5 py-1.5 rounded-lg transition {{ 'bg-white text-slate-900 shadow-sm' if tab == 'vault' else 'text-slate-600 hover:text-slate-900' }}">
+          3. Vault & Full Audit Log
+        </a>
+      </nav>
+
+      <a href="/api/history/export.csv"
+         class="text-xs font-medium text-slate-700 hover:text-slate-950 border border-slate-300 bg-white hover:bg-slate-50 px-3 py-1.5 rounded-lg transition">
+        ↓ Export Audit CSV
+      </a>
+    </header>
+
+    <main class="p-6 max-w-7xl w-full mx-auto space-y-6">
+
+      <!-- FLASH BANNER -->
+      {% if flash %}
+      <div class="p-3.5 rounded-xl border text-xs font-medium flex items-center justify-between {{ 'bg-rose-50 border-rose-200 text-rose-800' if flash_type == 'error' else 'bg-emerald-50 border-emerald-200 text-emerald-800' }}">
+        <span>{{ flash }}</span>
+      </div>
+      {% endif %}
+
+      <!-- SELECTED HISTORY BATCH INSPECTOR (WHEN CLICKED IN SIDEBAR) -->
+      {% if selected_session %}
+      <div class="bg-slate-900 text-slate-100 rounded-xl p-4 border border-slate-700 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <div>
+            <span class="text-[11px] uppercase tracking-wider text-blue-400 font-semibold">Historical Batch Snapshot</span>
+            <h3 class="text-sm font-bold">{{ selected_session.title }}</h3>
+          </div>
+          <a href="/?tab={{ tab }}" class="text-xs text-slate-400 hover:text-white">✕ Close Snapshot</a>
+        </div>
+        <div class="grid md:grid-cols-2 gap-4 text-xs mt-3">
+          <div class="bg-slate-800/80 p-3 rounded-lg">
+            <div class="font-semibold text-emerald-400 mb-1">✓ Sent to AI Pipeline ({{ selected_snapshot.get('included', [])|length }})</div>
+            <ul class="space-y-1 text-slate-300 max-h-28 overflow-y-auto">
+              {% for item in selected_snapshot.get('included', []) %}
+              <li>• {{ item }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+          <div class="bg-slate-800/80 p-3 rounded-lg">
+            <div class="font-semibold text-amber-400 mb-1">✕ Excluded at Human Gate #1 ({{ selected_snapshot.get('excluded_at_gate1', [])|length }})</div>
+            <ul class="space-y-1 text-slate-300 max-h-28 overflow-y-auto">
+              {% for item in selected_snapshot.get('excluded_at_gate1', []) %}
+              <li>• {{ item }}</li>
+              {% else %}
+              <li class="text-slate-500">None excluded in this batch.</li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- 4 KPI CARDS -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-4 rounded-xl border border-slate-200 border-t-4 border-t-blue-600 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">Pending Review (Gate #2)</div>
+          <div class="text-2xl font-bold text-slate-900 mt-1">{{ pending_count }}</div>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 border-t-4 border-t-emerald-600 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">Pipeline Value at Stake</div>
+          <div class="text-2xl font-bold text-slate-900 mt-1">{{ pipeline_value_minor | money('INR') }}</div>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 border-t-4 border-t-indigo-600 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">Approved / Edited</div>
+          <div class="text-2xl font-bold text-slate-900 mt-1">{{ approved_count }}</div>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 border-t-4 border-t-slate-700 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">Active Catalog Items</div>
+          <div class="text-2xl font-bold text-slate-900 mt-1">{{ active_catalog_count }}</div>
+        </div>
+      </div>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 1: INTAKE & HUMAN GATE #1                            -->
+      <!-- ========================================================= -->
+      {% if tab == 'intake' %}
+      <div class="grid md:grid-cols-2 gap-6">
+        <!-- Path A: Gmail or Demo -->
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+          <div>
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-blue-600">Path A · Isolated Label Intake</span>
+            <h2 class="text-base font-bold text-slate-900 mt-0.5">Sync Gmail `QuoteRescue` Label or Load Demo</h2>
+            <p class="text-xs text-slate-500 mt-1">Reads only your dedicated label—personal inbox threads never enter the app.</p>
+          </div>
+
+          <form action="/intake/gmail" method="post" class="flex gap-2">
+            <input type="text" name="label" value="QuoteRescue"
+                   class="flex-1 text-xs rounded-lg border border-slate-300 px-3 py-2 focus:outline-none focus:border-blue-500" />
+            <button type="submit"
+                    class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-4 py-2 rounded-lg transition">
+              Sync Gmail
+            </button>
+          </form>
+
+          <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+            <span class="text-xs text-slate-500">Testing locally without Gmail credentials?</span>
+            <form action="/intake/demo" method="post">
+              <button type="submit"
+                      class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition">
+                Load 12-Case Demo Dataset
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Path B: Static File or URL Upload -->
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+          <div>
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-indigo-600">Path B · Zero-OAuth Static Upload</span>
+            <h2 class="text-base font-bold text-slate-900 mt-0.5">Upload Quotes, Catalogs, or Supplier URL</h2>
+            <p class="text-xs text-slate-500 mt-1">Supports <code>.csv</code>, <code>.xlsx</code>, <code>.pdf</code>, <code>.eml</code>, or web product pages.</p>
+          </div>
+
+          <form action="/intake/upload" method="post" enctype="multipart/form-data" class="space-y-3">
+            <input type="file" name="files" multiple accept=".csv,.xlsx,.pdf,.eml"
+                   class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200" />
+            <div class="flex gap-2">
+              <input type="url" name="product_url" placeholder="https://supplier.com/solar-inverter-catalog (optional)"
+                     class="flex-1 text-xs rounded-lg border border-slate-300 px-3 py-2 focus:outline-none focus:border-blue-500" />
+              <button type="submit"
+                      class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-4 py-2 rounded-lg transition">
+                Stage Files / URL
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- HUMAN GATE #1 STAGING TABLE -->
+      {% if staged_emails %}
+      <form action="/intake/analyze" method="post" class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-4 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-bold">Human Gate #1: Uncheck Non-Business Emails Before AI Processes Them</h3>
+            <p class="text-xs text-slate-300">Newsletters and internal chatter are unchecked automatically so Gemini never sees them.</p>
+          </div>
+          <button type="submit"
+                  class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 text-xs font-bold px-4 py-2 rounded-lg transition">
+            Analyze Checked Threads with AI →
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[11px]">
+              <tr>
+                <th class="py-2.5 px-4 w-16">Analyze</th>
+                <th class="py-2.5 px-4">Client</th>
+                <th class="py-2.5 px-4">Subject</th>
+                <th class="py-2.5 px-4">Quoted Hint</th>
+                <th class="py-2.5 px-4">Preview</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              {% for item in staged_emails %}
+              {% set subj_low = item.get('subject', '').lower() %}
+              {% set is_noise = ('newsletter' in subj_low) or ('lunch' in subj_low) or ('unsubscribe' in subj_low) %}
+              <tr class="{{ 'bg-amber-50/40' if is_noise else 'hover:bg-slate-50' }}">
+                <td class="py-2.5 px-4">
+                  <input type="checkbox" name="selected_idx" value="{{ loop.index0 }}" {{ '' if is_noise else 'checked' }}
+                         class="h-4 w-4 rounded border-slate-300 text-blue-600" />
+                </td>
+                <td class="py-2.5 px-4 font-semibold text-slate-900">{{ item.get('client_name', 'unknown') }}</td>
+                <td class="py-2.5 px-4 text-slate-800">{{ item.get('subject', '') }}</td>
+                <td class="py-2.5 px-4 font-mono text-slate-700">₹{{ item.get('quoted_total', 0) }}</td>
+                <td class="py-2.5 px-4 text-slate-500 max-w-md truncate">{{ item.get('email_body', '')[:95] }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </form>
+      {% endif %}
+
+      <!-- STAGED CATALOG PREVIEW -->
+      {% if staged_catalog %}
+      <form action="/intake/catalog/save" method="post" class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-4 bg-indigo-950 text-white flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-bold">Catalog Staging Grid (Inspect & Edit Before Locking in SQLite)</h3>
+            <p class="text-xs text-indigo-200">Converted automatically to integer minor units on save.</p>
+          </div>
+          <button type="submit" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 text-xs font-bold px-4 py-2 rounded-lg">
+            Confirm & Save Catalog
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 text-left">
+              <tr>
+                <th class="p-3">Item Code</th>
+                <th class="p-3">Name</th>
+                <th class="p-3">Base Cost</th>
+                <th class="p-3">Selling Price</th>
+                <th class="p-3">Currency</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              {% for row in staged_catalog %}
+              <tr>
+                <td class="p-2"><input name="item_code" value="{{ row.get('item_code', '') }}" class="border rounded px-2 py-1 w-28 font-mono" /></td>
+                <td class="p-2"><input name="name" value="{{ row.get('name', '') }}" class="border rounded px-2 py-1 w-full" /></td>
+                <td class="p-2"><input name="base_cost" value="{{ row.get('base_cost', row.get('base_cost_major', 0)) }}" class="border rounded px-2 py-1 w-28" /></td>
+                <td class="p-2"><input name="selling_price" value="{{ row.get('selling_price', row.get('selling_price_major', 0)) }}" class="border rounded px-2 py-1 w-28" /></td>
+                <td class="p-2"><input name="currency" value="{{ row.get('currency', 'INR') }}" class="border rounded px-2 py-1 w-16" /></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </form>
+      {% endif %}
+      {% endif %}
+
+      <!-- ========================================================= -->
+      <!-- VIEW 2: BUSINESS GROUND (HUMAN GATE #2 SPLIT-PANE)        -->
+      <!-- ========================================================= -->
+      {% if tab == 'queue' %}
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Status Filter Pills -->
+        <div class="flex flex-wrap gap-1.5 text-xs">
+          {% for st in ['ALL', 'Needs Nudge', 'Expiring Soon', 'Discount Requested', 'Expired - Renewal Needed', 'Margin Review Needed', 'Blocked (Prompt Injection)'] %}
+          <a href="/?tab=queue&status={{ st }}&briefing={{ 1 if briefing else 0 }}"
+             class="px-3 py-1.5 rounded-full font-medium border transition {{ 'bg-slate-900 text-white border-slate-900' if status_filter == st else 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100' }}">
+            {{ st }}
+          </a>
+          {% endfor %}
+        </div>
+
+        <!-- Daily Morning Briefing Toggle -->
+        <a href="/?tab=queue&status={{ status_filter }}&briefing={{ 0 if briefing else 1 }}"
+           class="text-xs font-semibold px-3.5 py-1.5 rounded-lg border {{ 'bg-blue-600 text-white border-blue-600' if briefing else 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50' }}">
+          {{ '☰ Switch to Evidence Cards' if briefing else '☀ Daily Morning Briefing View' }}
+        </a>
+      </div>
+
+      {% if not quotes %}
+      <div class="bg-white rounded-xl border border-slate-200 p-10 text-center space-y-2">
+        <div class="text-sm font-bold text-slate-800">Queue Clear — No Quotes Pending Review</div>
+        <p class="text-xs text-slate-500">Sync your Gmail <code>QuoteRescue</code> label or load the 12-case demo in Tab 1.</p>
+      </div>
+      {% elif briefing %}
+      <!-- CONCISE MORNING BRIEFING TABLE -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[11px]">
+            <tr>
+              <th class="p-3.5">Client</th>
+              <th class="p-3.5">Locked Snapshot</th>
+              <th class="p-3.5">Status</th>
+              <th class="p-3.5">Expiry</th>
+              <th class="p-3.5">Buyer Objection / Signal</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {% for q in quotes %}
+            <tr class="hover:bg-slate-50">
+              <td class="p-3.5 font-semibold text-slate-900">{{ q.client_name }} <span class="text-slate-400 font-normal">({{ q.client_email }})</span></td>
+              <td class="p-3.5 font-mono font-semibold">{{ q.locked_price_minor | money(q.currency) }}</td>
+              <td class="p-3.5"><span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">{{ q.status_bucket }}</span></td>
+              <td class="p-3.5 text-slate-600">{{ q.expiry_date or 'unknown' }}</td>
+              <td class="p-3.5 text-slate-600">{{ q.buyer_objection }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <!-- SPLIT-PANE EVIDENCE CARDS -->
+      <div class="space-y-5">
+        {% for q in quotes %}
+        {% set ev = q.extracted_evidence | fromjson %}
+        {% set rag_hits = q.matched_policies | fromjson %}
+        {% set draft_hist = q.draft_history_json | fromjson %}
+        {% set needs_ack = True if q.policy_warning else False %}
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden"
+             x-data="{ ack: {{ 'false' if needs_ack else 'true' }} }">
+          <!-- Card Header -->
+          <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="text-sm font-bold text-slate-900">{{ q.client_name }}</span>
+              <span class="text-xs text-slate-500 ml-2">{{ q.client_email }}</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="font-mono text-sm font-bold text-slate-900 bg-white px-3 py-1 rounded-lg border border-slate-200">
+                Locked: {{ q.locked_price_minor | money(q.currency) }}
+              </span>
+              <span class="px-3 py-1 rounded-full text-xs font-bold {{ 'bg-rose-100 text-rose-800 border border-rose-300' if needs_ack else 'bg-blue-100 text-blue-800 border border-blue-300' }}">
+                {{ q.status_bucket }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Split Pane Body -->
+          <div class="grid lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+            <!-- Left: Evidence Card & Local RAG Citations -->
+            <div class="p-5 space-y-3 text-xs">
+              <div class="font-bold uppercase tracking-wider text-slate-400 text-[11px]">Source Transparency & Evidence</div>
+              <div class="flex flex-wrap gap-4 text-slate-600">
+                <span><strong>Issued:</strong> {{ q.issue_date or 'unknown' }}</span>
+                <span><strong>Expires:</strong> {{ q.expiry_date or 'unknown' }}</span>
+                <span><strong>Age:</strong> {{ ev.get('days_elapsed', 0) }} days</span>
+              </div>
+              <div><strong>Buyer Objection / Ask:</strong> <span class="text-slate-800">{{ q.buyer_objection }}</span></div>
+
+              {% if ev.get('margin_notes') %}
+              <div class="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 font-medium">
+                ⚠ Margin Alert: {{ ev.get('margin_notes') | join(', ') }}
+              </div>
+              {% endif %}
+
+              <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 leading-relaxed">
+                <div class="text-[10px] font-semibold uppercase text-slate-400 mb-1">Verbatim Excerpt</div>
+                "{{ ev.get('excerpt', '') }}"
+              </div>
+
+              {% if rag_hits %}
+              <div class="space-y-1.5">
+                <div class="text-[10px] font-semibold uppercase text-indigo-600">Matched Company Policy Excerpts (Local RAG)</div>
+                {% for hit in rag_hits %}
+                <div class="p-2.5 rounded-lg bg-indigo-50/70 border border-indigo-100 text-slate-700">
+                  <span class="font-bold text-indigo-900">[{{ hit.get('doc_name') }} p.{{ hit.get('page_number') }}]</span>
+                  {{ hit.get('text') }}
+                </div>
+                {% endfor %}
+              </div>
+              {% endif %}
+            </div>
+
+            <!-- Right: Guardrailed Draft & Human Gate #2 Controls -->
+            <form action="/queue/{{ q.thread_id }}/action" method="post" class="p-5 flex flex-col justify-between space-y-3 text-xs">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold uppercase tracking-wider text-slate-400 text-[11px]">Guardrailed Follow-Up Draft</span>
+                  <span class="text-[11px] text-slate-400">{{ draft_hist|length }} revision(s) logged</span>
+                </div>
+                <textarea name="draft_followup" rows="6"
+                          class="w-full rounded-lg border border-slate-300 p-3 text-xs text-slate-800 leading-relaxed focus:outline-none focus:border-blue-500">{{ q.draft_followup }}</textarea>
+              </div>
+
+              <div class="space-y-3">
+                {% if needs_ack %}
+                <label class="flex items-start gap-2 p-2.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-950 font-medium cursor-pointer">
+                  <input type="checkbox" name="risk_acknowledged" x-model="ack" class="mt-0.5 h-4 w-4 rounded text-amber-600" />
+                  <span>I acknowledge flag <strong>{{ q.policy_warning }}</strong> and have verified pricing/policy terms before approving.</span>
+                </label>
+                {% endif %}
+
+                <label class="flex items-center gap-2 text-slate-600 cursor-pointer">
+                  <input type="checkbox" name="send_email_now" class="h-3.5 w-3.5 rounded text-blue-600" />
+                  <span>Also send threaded reply immediately via Gmail SMTP on Approve</span>
+                </label>
+
+                <div class="grid grid-cols-4 gap-2 pt-1">
+                  <button type="submit" name="decision" value="approved" :disabled="!ack"
+                          :class="ack ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-slate-200 text-slate-400 cursor-not-allowed'"
+                          class="py-2 px-3 rounded-lg font-bold transition">
+                    ✓ Approve
+                  </button>
+                  <button type="submit" name="decision" value="save_edit"
+                          class="py-2 px-3 rounded-lg font-semibold bg-slate-800 hover:bg-slate-900 text-white transition">
+                    ✎ Save Edit
+                  </button>
+                  <button type="submit" name="decision" value="snoozed"
+                          class="py-2 px-3 rounded-lg font-semibold bg-amber-100 hover:bg-amber-200 text-amber-900 transition">
+                    💤 Snooze 3d
+                  </button>
+                  <button type="submit" name="decision" value="deleted"
+                          class="py-2 px-3 rounded-lg font-semibold bg-rose-100 hover:bg-rose-200 text-rose-800 transition">
+                    ✕ Dismiss
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% endif %}
+
+      <!-- ========================================================= -->
+      <!-- VIEW 3: PRICING VAULT, RAG & FULL ACTIVITY HISTORY LEDGER -->
+      <!-- ========================================================= -->
+      {% if tab == 'vault' %}
+      <div class="grid lg:grid-cols-2 gap-6">
+        <!-- Equipment Price Book Form -->
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+          <h2 class="text-sm font-bold text-slate-900">Add / Update Equipment Price Book (Integer-Locked)</h2>
+          <form action="/vault/product" method="post" class="grid grid-cols-2 gap-3 text-xs">
+            <input name="item_code" placeholder="Item Code (e.g. INV-5KW)" required class="border rounded-lg px-3 py-2 font-mono" />
+            <input name="name" placeholder="Equipment Name" required class="border rounded-lg px-3 py-2" />
+            <input name="base_cost" type="number" step="0.01" placeholder="Base Cost (e.g. 32000)" required class="border rounded-lg px-3 py-2" />
+            <input name="selling_price" type="number" step="0.01" placeholder="Selling Price (e.g. 45000)" required class="border rounded-lg px-3 py-2" />
+            <input name="currency" value="INR" class="border rounded-lg px-3 py-2" />
+            <input name="reason" placeholder="Reason for update (logged)" value="Manual catalog update" class="border rounded-lg px-3 py-2" />
+            <button type="submit" class="col-span-2 bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2 rounded-lg">
+              Save Item & Record Price Snapshot
+            </button>
+          </form>
+        </div>
+
+        <!-- Local RAG Policy Vault -->
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+          <h2 class="text-sm font-bold text-slate-900">Company Policy Knowledge Vault (Local ChromaDB RAG)</h2>
+          <form action="/vault/policy/upload" method="post" enctype="multipart/form-data" class="flex gap-2 text-xs">
+            <input type="file" name="policy_file" accept=".pdf,.md,.txt" required
+                   class="flex-1 text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-700 file:font-semibold" />
+            <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-4 py-2 rounded-lg">
+              Index Policy
+            </button>
+          </form>
+          <div class="space-y-1.5 text-xs">
+            {% for doc in rag_docs %}
+            <div class="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-200">
+              <span><strong>{{ doc.doc_name }}</strong> <span class="text-slate-400">({{ doc.chunks }} chunks active)</span></span>
+              <form action="/vault/policy/{{ doc.doc_name }}/archive" method="post">
+                <button type="submit" class="text-rose-600 hover:underline font-medium">Archive</button>
+              </form>
+            </div>
+            {% else %}
+            <p class="text-slate-400">No policy documents indexed yet.</p>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Active & Archived Catalog Table -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 font-bold text-sm text-slate-900">Master Equipment Catalog</div>
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[11px]">
+            <tr>
+              <th class="p-3">Code</th>
+              <th class="p-3">Name</th>
+              <th class="p-3">Base Cost</th>
+              <th class="p-3">Selling Price</th>
+              <th class="p-3">Status</th>
+              <th class="p-3">Action</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {% for p in products %}
+            <tr class="{{ 'opacity-50 bg-slate-50' if not p.is_active else '' }}">
+              <td class="p-3 font-mono font-semibold">{{ p.item_code }}</td>
+              <td class="p-3">{{ p.name }}</td>
+              <td class="p-3 font-mono">{{ p.base_cost_minor | money(p.currency) }}</td>
+              <td class="p-3 font-mono font-semibold">{{ p.selling_price_minor | money(p.currency) }}</td>
+              <td class="p-3">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ 'bg-emerald-100 text-emerald-800' if p.is_active else 'bg-slate-200 text-slate-600' }}">
+                  {{ 'Active' if p.is_active else 'Soft-Archived' }}
+                </span>
+              </td>
+              <td class="p-3">
+                {% if p.is_active %}
+                <form action="/vault/product/{{ p.item_code }}/archive" method="post">
+                  <button type="submit" class="text-rose-600 hover:underline font-medium">Soft Archive</button>
+                </form>
+                {% else %}
+                <span class="text-slate-400">Preserved for old quotes</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- COMPLETE ACTIVITY & AUDIT HISTORY LEDGER -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Complete Founder & AI Activity History</h3>
+            <p class="text-xs text-slate-500">Every intake sync, Gate #1 filter, draft edit, price update, and Gate #2 decision.</p>
+          </div>
+          <input type="text" x-model="logSearch" placeholder="Filter history (e.g. price_updated, approved, AI Agent)..."
+                 class="text-xs border border-slate-300 rounded-lg px-3 py-1.5 w-72 focus:outline-none focus:border-blue-500" />
+        </div>
+        <div class="overflow-x-auto max-h-96">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[11px] sticky top-0">
+              <tr>
+                <th class="p-3">Timestamp (UTC)</th>
+                <th class="p-3">Actor</th>
+                <th class="p-3">Entity</th>
+                <th class="p-3">Action</th>
+                <th class="p-3">Before → After</th>
+                <th class="p-3">Note / Reason</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              {% for l in logs %}
+              {% set row_text = (l.actor ~ ' ' ~ l.entity_type ~ ' ' ~ l.entity_id ~ ' ' ~ l.action ~ ' ' ~ (l.new_value or '') ~ ' ' ~ (l.reason or '')).lower() %}
+              <tr x-show="!logSearch || '{{ row_text }}'.includes(logSearch.toLowerCase())" class="hover:bg-slate-50">
+                <td class="p-3 font-mono text-slate-500 whitespace-nowrap">{{ l.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                <td class="p-3">
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ 'bg-purple-100 text-purple-800' if l.actor == 'AI Agent' else 'bg-slate-200 text-slate-800' }}">
+                    {{ l.actor }}
+                  </span>
+                </td>
+                <td class="p-3 font-mono text-slate-700">{{ l.entity_type }}:{{ l.entity_id[:16] }}</td>
+                <td class="p-3 font-semibold text-slate-900">{{ l.action }}</td>
+                <td class="p-3 text-slate-600 max-w-xs truncate">
+                  {% if l.old_value %}<span class="line-through text-slate-400">{{ l.old_value[:40] }}</span> → {% endif %}
+                  <span>{{ (l.new_value or '')[:60] }}</span>
+                </td>
+                <td class="p-3 text-slate-500">{{ l.reason or '—' }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      {% endif %}
+
+    </main>
+  </div>
+</div>
+
+</body>
+</html>
