@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quote Rescue — AI Revenue Agent</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-page: #f5f5f2;
+      --bg-surface: #ffffff;
+      --bg-subtle: #eeeee9;
+      --bg-hero: #080d0b;
+      --bg-nav: rgba(245, 245, 242, 0.88);
+      --ink: #0f1412;
+      --ink-soft: #4e5652;
+      --ink-muted: #78827d;
+      --line: rgba(15, 20, 18, 0.09);
+      --line-strong: rgba(15, 20, 18, 0.18);
+      --emerald: #0b4a36;
+      --emerald-soft: rgba(11, 74, 54, 0.08);
+      --indigo: #4638c7;
+      --indigo-soft: #eeecfc;
+      --rose: #be123c;
+      --shadow-card: 0 22px 55px rgba(10, 18, 14, 0.07);
+      --shadow-hero: 0 36px 90px rgba(6, 12, 10, 0.28);
+    }
+    html[data-theme="dark"] {
+      --bg-page: #07090b;
+      --bg-surface: #0e1215;
+      --bg-subtle: #141a1e;
+      --bg-hero: #0b110f;
+      --bg-nav: rgba(7, 9, 11, 0.86);
+      --ink: #f3f5f2;
+      --ink-soft: #a6b0ab;
+      --ink-muted: #727c77;
+      --line: rgba(255, 255, 255, 0.09);
+      --line-strong: rgba(255, 255, 255, 0.19);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.11);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.14);
+      --rose: #fb7185;
+      --shadow-card: 0 24px 60px rgba(0, 0, 0, 0.45);
+      --shadow-hero: 0 38px 95px rgba(0, 0, 0, 0.6);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background-color: var(--bg-page);
+      color: var(--ink);
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      overflow-x: clip;
+      transition: background-color 0.35s ease, color 0.3s ease;
+    }
+    .font-display { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; letter-spacing: -0.03em; }
+    .font-serif-ed { font-family: 'Instrument Serif', Georgia, serif; letter-spacing: -0.02em; }
+    .font-mono-num { font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+    .surface-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow-card);
+      transition: border-color 0.25s ease, background-color 0.3s ease;
+    }
+    .surface-subtle { background: var(--bg-subtle); border: 1px solid var(--line); }
+    .hairline { border-color: var(--line); }
+    .hero-stage {
+      position: relative;
+      background: var(--bg-hero);
+      color: #f4f7f5;
+      box-shadow: var(--shadow-hero);
+      overflow: hidden;
+    }
+    .hero-stage::before {
+      content: "";
+      position: absolute;
+      inset: -20%;
+      background:
+        radial-gradient(ellipse 46% 42% at 22% 18%, rgba(52, 211, 153, 0.24), transparent 65%),
+        radial-gradient(ellipse 44% 38% at 84% 76%, rgba(245, 185, 59, 0.14), transparent 68%),
+        radial-gradient(ellipse 35% 32% at 72% 15%, rgba(99, 102, 241, 0.18), transparent 70%);
+      filter: blur(42px);
+      pointer-events: none;
+    }
+    .hero-grid {
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 56px 56px;
+    }
+    .input-field {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--line-strong);
+      background: var(--bg-surface);
+      color: var(--ink);
+      padding: 0.6rem 0.85rem;
+      font-size: 0.875rem;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .input-field:focus {
+      border-color: var(--emerald);
+      box-shadow: 0 0 0 3px var(--emerald-soft);
+    }
+    .btn-primary {
+      background: var(--emerald);
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 0.6rem 1.05rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s ease, transform 0.15s ease;
+    }
+    html[data-theme="dark"] .btn-primary { color: #052218; }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-secondary {
+      background: var(--bg-subtle);
+      color: var(--ink);
+      border: 1px solid var(--line-strong);
+      border-radius: 12px;
+      padding: 0.55rem 0.95rem;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-danger {
+      background: rgba(190, 18, 60, 0.1);
+      color: var(--rose);
+      border: 1px solid rgba(190, 18, 60, 0.28);
+      border-radius: 12px;
+      padding: 0.55rem 0.95rem;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    [x-cloak] { display: none !important; }
+  </style>
+</head>
+<body x-data="quoteRescueAgent({{ (tab or 'intake') | tojson }}, {{ 'true' if gmail_status.configured else 'false' }})" x-init="init()">
+
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-40 border-b hairline backdrop-blur-md" style="background: var(--bg-nav);">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center font-mono-num text-sm font-bold text-white" style="background: var(--emerald);">QR</div>
+        <div>
+          <a href="/?tab=intake" @click.prevent="goWorkspace('intake')" class="font-display font-bold text-base leading-none block">Quote Rescue</a>
+          <span class="text-[11px] font-mono-num" style="color: var(--ink-muted);">THE CLOSER · HUMAN-IN-THE-LOOP</span>
+        </div>
+      </div>
+
+      <nav class="hidden md:flex items-center gap-1 p-1 rounded-2xl surface-subtle">
+        <button type="button" @click="goWorkspace('intake')"
+          class="px-3.5 py-1.5 rounded-xl text-sm font-medium transition"
+          :style="pageView === 'workspace' && tab === 'intake' ? 'background: var(--bg-surface); color: var(--ink); box-shadow: 0 2px 10px rgba(0,0,0,0.06);' : 'color: var(--ink-soft);'">
+          Intake &amp; Gate #1
+        </button>
+        <button type="button" @click="goWorkspace('queue')"
+          class="px-3.5 py-1.5 rounded-xl text-sm font-medium transition flex items-center gap-2"
+          :style="pageView === 'workspace' && tab === 'queue' ? 'background: var(--bg-surface); color: var(--ink); box-shadow: 0 2px 10px rgba(0,0,0,0.06);' : 'color: var(--ink-soft);'">
+          <span>Business Ground</span>
+          <span class="font-mono-num text-[11px] px-1.5 py-0.5 rounded-full" style="background: var(--emerald-soft); color: var(--emerald);">{{ pending_count }}</span>
+        </button>
+        <button type="button" @click="goWorkspace('vault')"
+          class="px-3.5 py-1.5 rounded-xl text-sm font-medium transition"
+          :style="pageView === 'workspace' && tab === 'vault' ? 'background: var(--bg-surface); color: var(--ink); box-shadow: 0 2px 10px rgba(0,0,0,0.06);' : 'color: var(--ink-soft);'">
+          Catalog &amp; Vault
+        </button>
+        <button type="button" @click="openAccount()"
+          class="px-3.5 py-1.5 rounded-xl text-sm font-medium transition flex items-center gap-1.5"
+          :style="pageView === 'account' ? 'background: var(--bg-surface); color: var(--ink); box-shadow: 0 2px 10px rgba(0,0,0,0.06);' : 'color: var(--ink-soft);'">
+          <span class="w-2 h-2 rounded-full" style="background: {{ '#10b981' if gmail_status.configured else '#f59e0b' }};"></span>
+          <span>Account &amp; .env</span>
+        </button>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <button type="button" @click="historyOpen = !historyOpen" class="btn-secondary hidden sm:inline-flex items-center gap-1.5">
+          <span>Runs</span>
+          <span class="font-mono-num text-xs opacity-70">{{ sessions|length }}</span>
+        </button>
+        <button type="button" @click="toggleTheme()" class="btn-secondary" title="Toggle light/dark theme">
+          <span x-text="theme === 'light' ? 'Dark' : 'Light'"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Global Flash Banner (Visible across Workspace AND Account views) -->
+  {% if flash %}
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-4">
+    <div class="rounded-2xl px-4 py-3 text-sm font-medium border flex items-start justify-between gap-4"
+         style="{% if flash_type == 'error' %}background: rgba(190,18,60,0.09); border-color: rgba(190,18,60,0.3); color: var(--rose);{% else %}background: var(--emerald-soft); border-color: rgba(11,74,54,0.28); color: var(--emerald);{% endif %}">
+      <span>{{ flash }}</span>
+      <button type="button" onclick="this.parentElement.remove()" class="text-xs opacity-70 hover:opacity-100">Dismiss</button>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Collapsible Run History Drawer -->
+  <aside x-cloak x-show="historyOpen" @click.away="historyOpen = false"
+         class="fixed top-16 right-0 bottom-0 z-50 w-80 max-w-full border-l hairline p-5 overflow-y-auto shadow-2xl"
+         style="background: var(--bg-surface);">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="font-display font-bold text-sm">Intake Run History</h3>
+      <button type="button" @click="historyOpen = false" class="text-xs underline" style="color: var(--ink-muted);">Close</button>
+    </div>
+    <div class="space-y-2.5">
+      {% for sess in sessions %}
+      <a href="/?tab=intake&session_id={{ sess.id }}" class="block p-3 rounded-xl border hairline hover:opacity-90 transition" style="background: var(--bg-subtle);">
+        <div class="text-xs font-semibold">{{ sess.title }}</div>
+        <div class="text-[11px] font-mono-num mt-1" style="color: var(--ink-muted);">
+          {{ sess.approved_for_ai }} analyzed · {{ sess.excluded_at_gate1 }} excluded
+        </div>
+      </a>
+      {% else %}
+      <p class="text-xs" style="color: var(--ink-muted);">No intake runs recorded yet.</p>
+      {% endfor %}
+    </div>
+    {% if selected_session %}
+    <div class="mt-5 pt-4 border-t hairline">
+      <div class="text-xs font-semibold mb-2">Selected: {{ selected_session.title }}</div>
+      <div class="text-[11px] mb-1 font-medium" style="color: var(--emerald);">Sent to AI ({{ selected_snapshot.get('included', [])|length }})</div>
+      <ul class="text-[11px] space-y-1 mb-3" style="color: var(--ink-soft);">
+        {% for t in selected_snapshot.get('included', []) %}<li>• {{ t }}</li>{% endfor %}
+      </ul>
+      <div class="text-[11px] mb-1 font-medium" style="color: var(--rose);">Excluded at Gate #1 ({{ selected_snapshot.get('excluded_at_gate1', [])|length }})</div>
+      <ul class="text-[11px] space-y-1" style="color: var(--ink-soft);">
+        {% for t in selected_snapshot.get('excluded_at_gate1', []) %}<li>• {{ t }}</li>{% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </aside>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main x-show="pageView === 'workspace'" class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+    <!-- Compact Hero + KPI Strip -->
+    <section class="hero-stage rounded-3xl p-7 sm:p-9">
+      <div class="hero-grid absolute inset-0 pointer-events-none"></div>
+      <div class="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <div class="max-w-2xl">
+          <div class="inline-flex items-center gap-2 text-[11px] font-mono-num uppercase tracking-wider px-3 py-1 rounded-full bg-white/10 text-emerald-300 mb-4">
+            <span>2-Gate Human-in-the-Loop</span>
+            <span>·</span>
+            <span>SQLite Price Lock</span>
+          </div>
+          <h1 class="font-display text-3xl sm:text-5xl font-bold tracking-tight">
+            Rescue stalled quotes <span class="font-serif-ed italic font-normal text-emerald-300">without risking discounts.</span>
+          </h1>
+          <p class="mt-3 text-sm sm:text-base text-white/70 max-w-xl">
+            Sync strictly from one Gmail label (or upload offline quotes), filter out noise at Gate #1, verify prices against SQLite &amp; Local RAG, and approve every reply before SMTP sends.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 shrink-0">
+          <div class="rounded-2xl bg-white/5 border border-white/10 p-3.5">
+            <div class="text-[10px] font-mono-num uppercase text-white/50">Pending</div>
+            <div class="font-mono-num text-2xl font-semibold mt-1">{{ pending_count }}</div>
+          </div>
+          <div class="rounded-2xl bg-white/5 border border-white/10 p-3.5">
+            <div class="text-[10px] font-mono-num uppercase text-white/50">Pipeline</div>
+            <div class="font-mono-num text-lg font-semibold mt-2">{{ pipeline_value_minor | money('INR') }}</div>
+          </div>
+          <div class="rounded-2xl bg-white/5 border border-white/10 p-3.5">
+            <div class="text-[10px] font-mono-num uppercase text-white/50">Approved</div>
+            <div class="font-mono-num text-2xl font-semibold mt-1">{{ approved_count }}</div>
+          </div>
+          <div class="rounded-2xl bg-white/5 border border-white/10 p-3.5">
+            <div class="text-[10px] font-mono-num uppercase text-white/50">Catalog</div>
+            <div class="font-mono-num text-2xl font-semibold mt-1">{{ active_catalog_count }}</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mobile Tab Switcher -->
+    <div class="flex md:hidden gap-2 overflow-x-auto pb-1">
+      <button type="button" @click="goWorkspace('intake')" class="btn-secondary shrink-0">Intake</button>
+      <button type="button" @click="goWorkspace('queue')" class="btn-secondary shrink-0">Queue ({{ pending_count }})</button>
+      <button type="button" @click="goWorkspace('vault')" class="btn-secondary shrink-0">Vault</button>
+      <button type="button" @click="openAccount()" class="btn-secondary shrink-0">Account &amp; .env</button>
+    </div>
+
+    <!-- ==================== TAB 1: INTAKE & GATE #1 ==================== -->
+    <div x-show="tab === 'intake'" id="intake-controls" class="space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <!-- Path A: Gmail Login, Add/Create Label & Sync -->
+        <div class="surface-card rounded-3xl p-6 flex flex-col gap-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-[11px] font-mono-num uppercase tracking-wider" style="color: var(--emerald);">Path A</span>
+              <h2 class="font-display text-lg font-bold mt-0.5">Sync Gmail Label</h2>
+            </div>
+            {% if gmail_status.configured %}
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-mono-num px-2.5 py-1 rounded-full" style="background: var(--emerald-soft); color: var(--emerald);">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Connected
+            </span>
+            {% else %}
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-mono-num px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-600">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Login Required
+            </span>
+            {% endif %}
+          </div>
+
+          {% if not gmail_status.configured %}
+          <!-- Inline Gmail Login Form (saves to .env only after IMAP verifies) -->
+          <form action="/settings/gmail/connect" method="post" class="space-y-3">
+            <input type="hidden" name="return_to" value="intake" />
+            <p class="text-xs" style="color: var(--ink-soft);">
+              Sign in with your Gmail address and a <strong>16-character Google App Password</strong> (requires 2-Step Verification). Verified credentials are written straight to <code class="font-mono-num">.env</code>.
+            </p>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Gmail Address</label>
+              <input type="email" name="gmail_address" required placeholder="founder@gmail.com" class="input-field" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Google App Password (16 chars)</label>
+              <input type="password" name="gmail_app_password" required placeholder="abcd efgh ijkl mnop" class="input-field font-mono-num" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Label to Sync / Create</label>
+              <input type="text" name="gmail_label" value="{{ gmail_status.label }}" required class="input-field" />
+            </div>
+            <label class="flex items-center gap-2 text-xs" style="color: var(--ink-soft);">
+              <input type="checkbox" name="create_label_if_missing" checked class="rounded" />
+              <span>Create this label in Gmail automatically if missing</span>
+            </label>
+            <button type="submit" class="btn-primary w-full">Connect Gmail &amp; Save to .env</button>
+          </form>
+          {% else %}
+          <div class="rounded-xl p-3 text-xs flex items-center justify-between gap-2" style="background: var(--bg-subtle);">
+            <div class="min-w-0">
+              <div class="font-semibold truncate">{{ gmail_status.email }}</div>
+              <div class="font-mono-num text-[11px]" style="color: var(--ink-muted);">Active label: {{ gmail_status.label }}</div>
+            </div>
+            <button type="button" @click="openAccount()" class="text-[11px] underline shrink-0" style="color: var(--emerald);">Manage</button>
+          </div>
+
+          <!-- Sync Existing Label -->
+          <form action="/intake/gmail" method="post" class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold mb-1">Gmail Label</label>
+              <input type="text" name="label" list="gmail-labels-list" value="{{ gmail_status.label }}" placeholder="QuoteRescue" class="input-field" required />
+              <datalist id="gmail-labels-list">
+                {% for lbl in gmail_labels %}<option value="{{ lbl }}"></option>{% endfor %}
+              </datalist>
+            </div>
+            <label class="flex items-center gap-2 text-xs" style="color: var(--ink-soft);">
+              <input type="checkbox" name="skip_existing" checked class="rounded" />
+              <span>Skip already-imported emails</span>
+            </label>
+            <button type="submit" class="btn-primary w-full">Sync Label</button>
+          </form>
+
+          <!-- Add / Create New Gmail Label -->
+          <div class="pt-3 border-t hairline space-y-2">
+            <div class="text-xs font-semibold">Add / Create Gmail Label</div>
+            <form action="/settings/gmail/label" method="post" class="flex gap-2">
+              <input type="hidden" name="return_to" value="intake" />
+              <input type="hidden" name="set_as_default" value="on" />
+              <input type="text" name="new_label" required placeholder="e.g. QuoteRescue" class="input-field" />
+              <button type="submit" class="btn-secondary shrink-0">Add Label</button>
+            </form>
+            <form action="/settings/gmail/test" method="post">
+              <input type="hidden" name="return_to" value="intake" />
+              <button type="submit" class="text-[11px] underline" style="color: var(--ink-muted);">Refresh label list &amp; test login</button>
+            </form>
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- Path B: 12-Case Demo -->
+        <div class="surface-card rounded-3xl p-6 flex flex-col justify-between gap-4">
+          <div>
+            <span class="text-[11px] font-mono-num uppercase tracking-wider" style="color: var(--indigo);">Path B</span>
+            <h2 class="font-display text-lg font-bold mt-0.5">Load 12-Case Founder Demo</h2>
+            <p class="text-xs mt-2 leading-relaxed" style="color: var(--ink-soft);">
+              Seeds 4 Solar/Battery catalog SKUs, indexes <code class="font-mono-num">Commercial_Terms_2026.pdf</code> into Local RAG, and stages 12 realistic test emails (discount ask, expired, below-cost, prompt injection, newsletters).
+            </p>
+            {% if not gmail_status.has_gemini_key %}
+            <div class="mt-3 rounded-xl p-2.5 text-[11px] bg-amber-500/10 border border-amber-500/30 text-amber-700">
+              Note: <code class="font-mono-num">GEMINI_API_KEY</code> is missing in <code class="font-mono-num">.env</code>. Add it in <button type="button" @click="openAccount()" class="underline font-semibold">Account &amp; .env</button> before clicking Analyze.
+            </div>
+            {% endif %}
+          </div>
+          <form action="/intake/demo" method="post">
+            <button type="submit" class="btn-primary w-full" style="background: var(--indigo); color: #fff;">Load Demo Data into Gate #1</button>
+          </form>
+        </div>
+
+        <!-- Path C: Offline Upload / URL Scraper -->
+        <div class="surface-card rounded-3xl p-6 flex flex-col justify-between gap-4">
+          <div>
+            <span class="text-[11px] font-mono-num uppercase tracking-wider" style="color: var(--ink-muted);">Path C</span>
+            <h2 class="font-display text-lg font-bold mt-0.5">Upload Files or Catalog URL</h2>
+            <p class="text-xs mt-1 mb-3" style="color: var(--ink-soft);">
+              Drop quote <code class="font-mono-num">.pdf</code>, <code class="font-mono-num">.eml</code>, emails/catalog <code class="font-mono-num">.csv</code> / <code class="font-mono-num">.xlsx</code>, or paste a public supplier URL.
+            </p>
+            <form action="/intake/upload" method="post" enctype="multipart/form-data" class="space-y-3">
+              <input type="file" name="files" multiple accept=".pdf,.eml,.csv,.xlsx,.xls" class="input-field text-xs" />
+              <input type="url" name="product_url" placeholder="https://supplier.com/products (optional)" class="input-field" />
+              <button type="submit" class="btn-secondary w-full">Stage Files / Extract URL</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Staged Catalog Table (when CSV/XLSX/URL extracted) -->
+      {% if staged_catalog %}
+      <section class="surface-card rounded-3xl p-6 space-y-4">
+        <h3 class="font-display text-lg font-bold">Staged Catalog Import ({{ staged_catalog|length }} rows)</h3>
+        <form action="/intake/catalog/save" method="post" class="space-y-3">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="text-left text-xs uppercase font-mono-num border-b hairline" style="color: var(--ink-muted);">
+                  <th class="py-2 pr-3">Item Code</th>
+                  <th class="py-2 pr-3">Name</th>
+                  <th class="py-2 pr-3">Base Cost</th>
+                  <th class="py-2 pr-3">Selling Price</th>
+                  <th class="py-2">Currency</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y hairline">
+                {% for row in staged_catalog %}
+                <tr>
+                  <td class="py-2 pr-3"><input name="item_code" value="{{ row.get('item_code', '') }}" class="input-field font-mono-num" required /></td>
+                  <td class="py-2 pr-3"><input name="name" value="{{ row.get('name', '') }}" class="input-field" required /></td>
+                  <td class="py-2 pr-3"><input name="base_cost" value="{{ row.get('base_cost', row.get('base_cost_major', 0)) }}" class="input-field font-mono-num" /></td>
+                  <td class="py-2 pr-3"><input name="selling_price" value="{{ row.get('selling_price', row.get('selling_price_major', 0)) }}" class="input-field font-mono-num" /></td>
+                  <td class="py-2"><input name="currency" value="{{ row.get('currency', 'INR') }}" class="input-field font-mono-num w-24" /></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <button type="submit" class="btn-primary">Confirm &amp; Save Catalog to SQLite</button>
+        </form>
+      </section>
+      {% endif %}
+
+      <!-- Gate #1 Email Review Checklist -->
+      <section class="surface-card rounded-3xl p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-display text-lg font-bold">Human Gate #1 · Select Business Quotes for AI</h3>
+            <p class="text-xs" style="color: var(--ink-soft);">Unchecked emails (newsletters, lunch polls, noise) never leave your computer and consume zero AI tokens.</p>
+          </div>
+          <span class="font-mono-num text-xs px-2.5 py-1 rounded-full surface-subtle">{{ staged_emails|length }} staged</span>
+        </div>
+
+        {% if staged_emails %}
+        <form action="/intake/analyze" method="post" class="space-y-4">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="text-left text-xs uppercase font-mono-num border-b hairline" style="color: var(--ink-muted);">
+                  <th class="py-2 pr-3">AI?</th>
+                  <th class="py-2 pr-3">Client / Sender</th>
+                  <th class="py-2 pr-3">Subject &amp; Excerpt</th>
+                  <th class="py-2 pr-3">Date</th>
+                  <th class="py-2 pr-3">PDFs</th>
+                  <th class="py-2">Total Hint</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y hairline">
+                {% for item in staged_emails %}
+                {% set subj_low = item.get('subject', '').lower() %}
+                {% set body_low = item.get('email_body', '').lower() %}
+                {% set is_noise = ('newsletter' in subj_low) or ('lunch' in subj_low) or ('unsubscribe' in subj_low) or ('unsubscribe' in body_low) %}
+                <tr>
+                  <td class="py-3 pr-3 align-top">
+                    <input type="checkbox" name="selected_idx" value="{{ loop.index0 }}" {% if not is_noise %}checked{% endif %} class="w-4 h-4 rounded" />
+                  </td>
+                  <td class="py-3 pr-3 align-top">
+                    <div class="font-semibold text-xs">{{ item.get('client_name', 'unknown') }}</div>
+                    <div class="text-[11px] font-mono-num" style="color: var(--ink-muted);">{{ item.get('client_email', '') }}</div>
+                  </td>
+                  <td class="py-3 pr-3 align-top max-w-md">
+                    <div class="font-medium text-xs flex items-center gap-2">
+                      <span>{{ item.get('subject', '') }}</span>
+                      {% if is_noise %}<span class="text-[10px] font-mono-num px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700">noise?</span>{% endif %}
+                    </div>
+                    <p class="text-[11px] mt-1 line-clamp-2" style="color: var(--ink-soft);">{{ item.get('email_body', '')[:180] }}</p>
+                  </td>
+                  <td class="py-3 pr-3 align-top text-xs font-mono-num" style="color: var(--ink-muted);">{{ item.get('issue_date', '—') }}</td>
+                  <td class="py-3 pr-3 align-top text-xs font-mono-num">{{ item.get('attachments', [])|length }}</td>
+                  <td class="py-3 align-top text-xs font-mono-num">{% if item.get('quoted_total') %}₹{{ item.get('quoted_total') }}{% else %}—{% endif %}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <div class="flex justify-end">
+            <button type="submit" class="btn-primary">Run AI Pipeline on Checked Quotes →</button>
+          </div>
+        </form>
+        {% else %}
+        <div class="rounded-2xl p-8 text-center text-sm border border-dashed hairline" style="color: var(--ink-muted);">
+          No emails staged yet. Use Path A (Gmail Sync), Path B (12-Case Demo), or Path C (Upload Files) above.
+        </div>
+        {% endif %}
+      </section>
+    </div>
+
+    <!-- ==================== TAB 2: BUSINESS GROUND (GATE #2) ==================== -->
+    <div x-show="tab === 'queue'" class="space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="font-display text-2xl font-bold">Business Ground · Human Gate #2</h2>
+          <p class="text-xs" style="color: var(--ink-soft);">Every quote price is locked in SQLite. Review warnings, edit drafts, and explicitly approve before sending.</p>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          {% for st in ['ALL', 'Discount Requested', 'Expired - Renewal Needed', 'Margin Review Needed', 'Expiring Soon', 'No Response Found', 'Needs Nudge', 'Blocked (Prompt Injection)'] %}
+          <a href="/?tab=queue&status={{ st | urlencode }}"
+             class="text-xs px-3 py-1.5 rounded-full border transition"
+             style="{% if status_filter == st %}background: var(--emerald); color: #fff; border-color: var(--emerald);{% else %}background: var(--bg-surface); border-color: var(--line); color: var(--ink-soft);{% endif %}">
+            {{ st }}
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+
+      {% for q in quotes %}
+      {% set needs_ack = True if q.policy_warning else False %}
+      {% set evidence = q.extracted_evidence | fromjson %}
+      {% set rag_hits = q.matched_policies | fromjson %}
+      <article class="surface-card rounded-3xl p-6 space-y-4" data-needs-ack="{{ '1' if needs_ack else '0' }}" x-data="{ ack: $el.dataset.needsAck !== '1' }">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h3 class="font-display text-lg font-bold">{{ q.client_name }}</h3>
+              <span class="font-mono-num text-xs px-2.5 py-0.5 rounded-full surface-subtle">{{ q.status_bucket }}</span>
+              {% if q.policy_warning %}
+              <span class="font-mono-num text-[11px] px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-600 font-semibold">⚠ {{ q.policy_warning }}</span>
+              {% endif %}
+            </div>
+            <div class="text-xs font-mono-num mt-1" style="color: var(--ink-muted);">
+              {{ q.client_email }} {% if q.email_subject %}· {{ q.email_subject }}{% endif %}
+            </div>
+          </div>
+          <div class="text-right">
+            <div class="font-mono-num text-xl font-bold">{{ q.locked_price_minor | money(q.currency) }}</div>
+            <div class="text-[11px] font-mono-num" style="color: var(--ink-muted);">
+              Issued {{ q.issue_date or '—' }} · Expires {{ q.expiry_date or '—' }}
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+          <div class="rounded-2xl p-4 surface-subtle space-y-1.5">
+            <div class="font-mono-num uppercase text-[10px]" style="color: var(--ink-muted);">Extracted Evidence</div>
+            <p style="color: var(--ink-soft);">{{ evidence.get('excerpt', '—') }}</p>
+            {% if q.buyer_objection and q.buyer_objection != 'unknown' %}
+            <div class="pt-1 font-medium">Objection/Ask: <span style="color: var(--rose);">{{ q.buyer_objection }}</span></div>
+            {% endif %}
+            {% if evidence.get('pdf_filename') and evidence.get('pdf_filename') != 'none' %}
+            <div class="text-[11px] font-mono-num" style="color: var(--emerald);">PDF Anchored: {{ evidence.get('pdf_filename') }} {% if evidence.get('pdf_version_note') != 'none' %}({{ evidence.get('pdf_version_note') }}){% endif %}</div>
+            {% endif %}
+          </div>
+          <div class="rounded-2xl p-4 surface-subtle space-y-1.5">
+            <div class="font-mono-num uppercase text-[10px]" style="color: var(--ink-muted);">Matched Local RAG Policies</div>
+            {% for hit in rag_hits %}
+            <div class="text-[11px]" style="color: var(--ink-soft);"><strong>{{ hit.doc_name }} p.{{ hit.page_number }}:</strong> {{ hit.text }}</div>
+            {% else %}
+            <p class="text-[11px]" style="color: var(--ink-muted);">No policy excerpts matched.</p>
+            {% endfor %}
+          </div>
+        </div>
+
+        <form action="/queue/{{ q.thread_id }}/action" method="post" class="space-y-3">
+          <label class="block text-xs font-semibold">AI Follow-Up Draft (editable)</label>
+          <textarea name="draft_followup" rows="4" class="input-field leading-relaxed">{{ q.draft_followup }}</textarea>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <div class="flex flex-wrap items-center gap-4 text-xs">
+              {% if needs_ack %}
+              <label class="flex items-center gap-2 font-semibold" style="color: var(--rose);">
+                <input type="checkbox" name="risk_acknowledged" x-model="ack" class="rounded" />
+                <span>I acknowledge warning ({{ q.policy_warning }})</span>
+              </label>
+              {% endif %}
+              <label class="flex items-center gap-2" style="color: var(--ink-soft);">
+                <input type="checkbox" name="send_email_now" class="rounded" />
+                <span>Send reply via Gmail SMTP on Approve</span>
+              </label>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="submit" name="decision" value="save_edit" class="btn-secondary">Save Edit</button>
+              <button type="submit" name="decision" value="snoozed" class="btn-secondary">Snooze 3d</button>
+              <button type="submit" name="decision" value="deleted" class="btn-danger">Delete</button>
+              <button type="submit" name="decision" value="approved" :disabled="!ack" :class="!ack ? 'opacity-40 cursor-not-allowed' : ''" class="btn-primary">Approve</button>
+            </div>
+          </div>
+        </form>
+      </article>
+      {% else %}
+      <div class="surface-card rounded-3xl p-10 text-center text-sm" style="color: var(--ink-muted);">
+        No quotes pending review for this filter. Analyze staged emails from Intake &amp; Gate #1.
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- ==================== TAB 3: CATALOG, POLICIES, RAG & AUDIT ==================== -->
+    <div x-show="tab === 'vault'" class="space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Add / Update Product -->
+        <section class="surface-card rounded-3xl p-6 space-y-4">
+          <h3 class="font-display text-lg font-bold">Master Price Catalog (SQLite)</h3>
+          <form action="/vault/product" method="post" class="grid grid-cols-2 gap-3">
+            <input name="item_code" placeholder="SKU (e.g. INV-5KW)" required class="input-field font-mono-num" />
+            <input name="name" placeholder="Product Name" required class="input-field" />
+            <input name="base_cost" type="number" step="0.01" min="0" placeholder="Base Cost" required class="input-field font-mono-num" />
+            <input name="selling_price" type="number" step="0.01" min="0" placeholder="Selling Price" required class="input-field font-mono-num" />
+            <input name="currency" value="INR" class="input-field font-mono-num" />
+            <input name="reason" placeholder="Reason for update" class="input-field" />
+            <button type="submit" class="btn-primary col-span-2">Save SKU &amp; Log Price Snapshot</button>
+          </form>
+          <div class="overflow-x-auto max-h-72 overflow-y-auto">
+            <table class="w-full text-xs">
+              <thead>
+                <tr class="text-left font-mono-num border-b hairline" style="color: var(--ink-muted);">
+                  <th class="py-2">SKU</th><th class="py-2">Name</th><th class="py-2">Cost</th><th class="py-2">Price</th><th class="py-2"></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y hairline">
+                {% for p in products %}
+                <tr class="{% if not p.is_active %}opacity-45{% endif %}">
+                  <td class="py-2 font-mono-num font-semibold">{{ p.item_code }}</td>
+                  <td class="py-2">{{ p.name }}</td>
+                  <td class="py-2 font-mono-num">{{ p.base_cost_minor | money(p.currency) }}</td>
+                  <td class="py-2 font-mono-num">{{ p.selling_price_minor | money(p.currency) }}</td>
+                  <td class="py-2 text-right">
+                    {% if p.is_active %}
+                    <form action="/vault/product/{{ p.item_code | urlencode }}/archive" method="post" class="inline">
+                      <button type="submit" class="text-[11px] underline" style="color: var(--rose);">Archive</button>
+                    </form>
+                    {% else %}
+                    <span class="text-[10px]">archived</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Local Policy RAG & Numeric Threshold Rules -->
+        <section class="surface-card rounded-3xl p-6 space-y-5">
+          <div>
+            <h3 class="font-display text-lg font-bold">Policy Rules &amp; Local RAG Vault</h3>
+            <p class="text-xs mt-1" style="color: var(--ink-soft);">Deterministic numeric rules + offline ChromaDB policy excerpts.</p>
+          </div>
+          {% set warn_policy = (policies | selectattr('policy_key', 'equalto', 'expiry_warning_days') | list | first) %}
+          <form action="/vault/policy-rule" method="post" class="flex items-end gap-3 p-3 rounded-2xl surface-subtle">
+            <div class="flex-1">
+              <label class="block text-xs font-semibold mb-1">Expiry Warning Day (30d quote baseline)</label>
+              <input type="number" name="expiry_warning_days" min="1" max="365" value="{{ (warn_policy.numeric_value | int) if warn_policy else 25 }}" class="input-field font-mono-num" />
+            </div>
+            <button type="submit" class="btn-secondary">Update Rule</button>
+          </form>
+
+          <form action="/vault/policy/upload" method="post" enctype="multipart/form-data" class="flex gap-2">
+            <input type="file" name="policy_file" required accept=".pdf,.txt,.md" class="input-field text-xs" />
+            <button type="submit" class="btn-primary shrink-0">Index Policy</button>
+          </form>
+
+          <div class="space-y-2">
+            {% for doc in rag_docs %}
+            <div class="flex items-center justify-between p-3 rounded-xl surface-subtle text-xs">
+              <div>
+                <span class="font-semibold">{{ doc.doc_name }}</span>
+                <span class="font-mono-num ml-2" style="color: var(--ink-muted);">{{ doc.chunks }} chunks</span>
+              </div>
+              <form action="/vault/policy/{{ doc.doc_name | urlencode }}/archive" method="post">
+                <button type="submit" class="text-[11px] underline" style="color: var(--rose);">Remove</button>
+              </form>
+            </div>
+            {% else %}
+            <p class="text-xs" style="color: var(--ink-muted);">No policy documents indexed yet.</p>
+            {% endfor %}
+          </div>
+        </section>
+      </div>
+
+      <!-- Immutable Audit Ledger -->
+      <section class="surface-card rounded-3xl p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-display text-lg font-bold">Immutable Audit Ledger</h3>
+          <a href="/api/history/export.csv" class="btn-secondary">Export CSV</a>
+        </div>
+        <div class="overflow-x-auto max-h-80 overflow-y-auto">
+          <table class="w-full text-xs">
+            <thead>
+              <tr class="text-left font-mono-num border-b hairline" style="color: var(--ink-muted);">
+                <th class="py-2 pr-3">UTC Time</th><th class="py-2 pr-3">Actor</th><th class="py-2 pr-3">Action</th><th class="py-2 pr-3">Entity</th><th class="py-2">Detail</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y hairline">
+              {% for l in logs %}
+              <tr>
+                <td class="py-2 pr-3 font-mono-num whitespace-nowrap" style="color: var(--ink-muted);">{{ l.timestamp.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td class="py-2 pr-3">{{ l.actor }}</td>
+                <td class="py-2 pr-3 font-mono-num font-semibold">{{ l.action }}</td>
+                <td class="py-2 pr-3 font-mono-num">{{ l.entity_type }}:{{ l.entity_id[:16] }}</td>
+                <td class="py-2" style="color: var(--ink-soft);">{{ l.new_value or l.reason or '—' }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ==================== ACCOUNT, GMAIL LOGIN & .ENV SETTINGS ==================== -->
+  <section x-cloak x-show="pageView === 'account'" id="account" class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+    <div class="flex items-center justify-between">
+      <div>
+        <h2 class="font-display text-3xl font-bold">Account &amp; .env Connections</h2>
+        <p class="text-sm mt-1" style="color: var(--ink-soft);">
+          Attach your Gmail account via App Password, create/verify Gmail labels, and save your Gemini API key straight into <code class="font-mono-num text-xs">{{ gmail_status.env_path }}</code>.
+        </p>
+      </div>
+      <button type="button" @click="goWorkspace('intake')" class="btn-secondary">← Back</button>
+    </div>
+
+    <!-- Card 1: Gmail Account Login / Credentials -->
+    <div class="surface-card rounded-3xl p-6 space-y-5">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <h3 class="font-display text-lg font-bold">1. Gmail Account (IMAP + SMTP)</h3>
+          <p class="text-xs mt-1" style="color: var(--ink-soft);">
+            Uses a <strong>16-character Google App Password</strong> (not your regular password). Enable 2-Step Verification at <span class="font-mono-num">myaccount.google.com/apppasswords</span>.
+          </p>
+        </div>
+        <span class="font-mono-num text-xs px-3 py-1 rounded-full shrink-0"
+              style="{% if gmail_status.configured %}background: var(--emerald-soft); color: var(--emerald);{% else %}background: rgba(245,158,11,0.14); color: #b45309;{% endif %}">
+          {{ 'Connected' if gmail_status.configured else 'Not Connected' }}
+        </span>
+      </div>
+
+      <form action="/settings/gmail/connect" method="post" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <input type="hidden" name="return_to" value="account" />
+        <div>
+          <label class="block text-xs font-semibold mb-1">Gmail Address</label>
+          <input type="email" name="gmail_address" value="{{ gmail_status.email }}" required placeholder="founder@gmail.com" class="input-field" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">
+            Google App Password {% if gmail_status.has_password %}<span class="font-normal" style="color: var(--emerald);">(saved — leave blank to keep)</span>{% endif %}
+          </label>
+          <input type="password" name="gmail_app_password" {% if not gmail_status.has_password %}required{% endif %} placeholder="abcd efgh ijkl mnop" class="input-field font-mono-num" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Active Gmail Label</label>
+          <input type="text" name="gmail_label" list="account-labels-list" value="{{ gmail_status.label }}" required class="input-field" />
+          <datalist id="account-labels-list">
+            {% for lbl in gmail_labels %}<option value="{{ lbl }}"></option>{% endfor %}
+          </datalist>
+        </div>
+        <div class="flex items-end pb-2">
+          <label class="flex items-center gap-2 text-xs" style="color: var(--ink-soft);">
+            <input type="checkbox" name="create_label_if_missing" checked class="rounded" />
+            <span>Create label in Gmail if it does not exist yet</span>
+          </label>
+        </div>
+        <div class="sm:col-span-2 flex flex-wrap gap-3 pt-1">
+          <button type="submit" class="btn-primary">Verify Login &amp; Save to .env</button>
+        </div>
+      </form>
+
+      {% if gmail_status.configured %}
+      <div class="flex flex-wrap gap-3 pt-3 border-t hairline">
+        <form action="/settings/gmail/test" method="post">
+          <input type="hidden" name="return_to" value="account" />
+          <button type="submit" class="btn-secondary">Test Connection &amp; Refresh Labels</button>
+        </form>
+        <form action="/settings/gmail/disconnect" method="post">
+          <input type="hidden" name="return_to" value="account" />
+          <button type="submit" class="btn-danger">Disconnect &amp; Clear .env Credentials</button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Card 2: Add / Create Gmail Label -->
+    <div class="surface-card rounded-3xl p-6 space-y-4">
+      <h3 class="font-display text-lg font-bold">2. Add / Create Gmail Label</h3>
+      <form action="/settings/gmail/label" method="post" class="flex flex-col sm:flex-row gap-3">
+        <input type="hidden" name="return_to" value="account" />
+        <input type="text" name="new_label" required placeholder="e.g. QuoteRescue or Sales/Quotes" class="input-field flex-1" />
+        <label class="flex items-center gap-2 text-xs shrink-0" style="color: var(--ink-soft);">
+          <input type="checkbox" name="set_as_default" checked class="rounded" />
+          <span>Set default in .env</span>
+        </label>
+        <button type="submit" class="btn-primary shrink-0">Add Label</button>
+      </form>
+
+      {% if gmail_labels %}
+      <div class="pt-2">
+        <div class="text-xs font-semibold mb-2" style="color: var(--ink-muted);">Discovered labels in your Gmail:</div>
+        <div class="flex flex-wrap gap-2">
+          {% for lbl in gmail_labels %}
+          <form action="/settings/gmail/label" method="post" class="inline">
+            <input type="hidden" name="return_to" value="account" />
+            <input type="hidden" name="new_label" value="{{ lbl }}" />
+            <input type="hidden" name="set_as_default" value="on" />
+            <button type="submit" class="text-xs px-2.5 py-1 rounded-full border hairline hover:opacity-80"
+                    style="{% if lbl.lower() == gmail_status.label.lower() %}background: var(--emerald-soft); color: var(--emerald); border-color: var(--emerald);{% else %}background: var(--bg-subtle); color: var(--ink-soft);{% endif %}">
+              {{ lbl }}
+            </button>
+          </form>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Card 3: Gemini AI API Key (.env) -->
+    <div class="surface-card rounded-3xl p-6 space-y-4">
+      <div class="flex items-center justify-between gap-3">
+        <h3 class="font-display text-lg font-bold">3. Gemini API Configuration (.env)</h3>
+        <span class="font-mono-num text-xs px-3 py-1 rounded-full"
+              style="{% if gmail_status.has_gemini_key %}background: var(--emerald-soft); color: var(--emerald);{% else %}background: rgba(190,18,60,0.12); color: var(--rose);{% endif %}">
+          {{ 'API Key Set' if gmail_status.has_gemini_key else 'Key Missing' }}
+        </span>
+      </div>
+      <form action="/settings/ai" method="post" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <input type="hidden" name="return_to" value="account" />
+        <div>
+          <label class="block text-xs font-semibold mb-1">GEMINI_API_KEY {% if gmail_status.has_gemini_key %}<span class="font-normal" style="color: var(--emerald);">(saved — leave blank to keep)</span>{% endif %}</label>
+          <input type="password" name="gemini_api_key" placeholder="AIza..." class="input-field font-mono-num" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">GEMINI_MODEL</label>
+          <input type="text" name="gemini_model" value="{{ gmail_status.gemini_model }}" class="input-field font-mono-num" />
+        </div>
+        <div class="sm:col-span-2">
+          <button type="submit" class="btn-primary">Save AI Settings to .env</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <script>
+    function quoteRescueAgent(initialTab, gmailConnected) {
+      return {
+        pageView: 'workspace',
+        tab: initialTab || 'intake',
+        historyOpen: false,
+        theme: localStorage.getItem('qr_theme') || 'light',
+        gmailConnected: gmailConnected,
+        init() {
+          document.documentElement.setAttribute('data-theme', this.theme);
+          this.syncHash();
+          window.addEventListener('hashchange', () => this.syncHash());
+        },
+        syncHash() {
+          if (window.location.hash === '#account') {
+            this.pageView = 'account';
+          } else {
+            this.pageView = 'workspace';
+          }
+        },
+        goWorkspace(targetTab) {
+          this.pageView = 'workspace';
+          this.tab = targetTab;
+          const url = new URL(window.location.href);
+          url.searchParams.set('tab', targetTab);
+          url.hash = '';
+          window.history.replaceState({}, '', url.toString());
+        },
+        openAccount() {
+          this.pageView = 'account';
+          window.location.hash = '#account';
+        },
+        toggleTheme() {
+          this.theme = this.theme === 'light' ? 'dark' : 'light';
+          localStorage.setItem('qr_theme', this.theme);
+          document.documentElement.setAttribute('data-theme', this.theme);
+        }
+      };
+    }
+  </script>
+</body>
+</html>
